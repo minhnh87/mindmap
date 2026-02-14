@@ -10,6 +10,7 @@ import {
   isValidSnapshot,
 } from '../store/persistence';
 import type { MindmapMeta, LayoutTemplate } from '../types';
+import { markdownToMindmap } from '../utils/markdownToMindmap';
 
 function relativeDate(timestamp: number): string {
   const diff = Date.now() - timestamp;
@@ -37,6 +38,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const mdFileInputRef = useRef<HTMLInputElement>(null);
 
   // Refresh list when sidebar opens
   useEffect(() => {
@@ -182,6 +184,59 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const handleImport = useCallback(() => {
     fileInputRef.current?.click();
   }, []);
+
+  const handleImportMarkdown = useCallback(() => {
+    mdFileInputRef.current?.click();
+  }, []);
+
+  const handleMdFileSelected = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const markdown = reader.result as string;
+        if (!markdown.trim()) {
+          alert('Empty markdown file');
+          return;
+        }
+
+        const snapshot = markdownToMindmap(markdown);
+
+        saveCurrentMindmap();
+        const newId = crypto.randomUUID();
+        const name = file.name.replace(/\.md$/i, '').replace(/\.markdown$/i, '');
+        const now = Date.now();
+        const newMeta: MindmapMeta = {
+          id: newId,
+          name,
+          createdAt: now,
+          updatedAt: now,
+        };
+        const list = loadMindmapList();
+        list.unshift(newMeta);
+        saveMindmapList(list);
+        saveMindmapById(newId, {
+          nodes: snapshot.nodes,
+          rootId: snapshot.rootId,
+          layoutTemplate: 'classic',
+        });
+        dispatch({
+          type: 'IMPORT_MINDMAP',
+          id: newId,
+          name,
+          snapshot,
+          layoutTemplate: 'classic',
+        });
+        onClose();
+      } catch {
+        alert('Failed to parse markdown file');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  }, [saveCurrentMindmap, dispatch, onClose]);
 
   const handleFileSelected = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -524,6 +579,27 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           >
             Import JSON
           </button>
+          <button
+            onClick={handleImportMarkdown}
+            style={{
+              padding: '8px 12px',
+              background: 'transparent',
+              border: `1px solid ${theme.sidebarBorder}`,
+              borderRadius: 8,
+              cursor: 'pointer',
+              fontSize: 13,
+              color: theme.textSecondary,
+              fontFamily: 'inherit',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = theme.overlayHover;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'transparent';
+            }}
+          >
+            Import Markdown
+          </button>
         </div>
 
         {/* Hidden file input for import */}
@@ -533,6 +609,13 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           accept=".json"
           style={{ display: 'none' }}
           onChange={handleFileSelected}
+        />
+        <input
+          ref={mdFileInputRef}
+          type="file"
+          accept=".md,.markdown,.txt"
+          style={{ display: 'none' }}
+          onChange={handleMdFileSelected}
         />
       </div>
     </>
