@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useMindmap } from '../store/MindmapContext';
+import { useTheme } from '../store/ThemeContext';
 
 interface TitleBarProps {
   onToggleSidebar: () => void;
@@ -8,6 +9,7 @@ interface TitleBarProps {
 
 export function TitleBar({ onToggleSidebar, sidebarOpen }: TitleBarProps) {
   const { state, dispatch } = useMindmap();
+  const { theme } = useTheme();
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -49,20 +51,20 @@ export function TitleBar({ onToggleSidebar, sidebarOpen }: TitleBarProps) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'rgba(255, 255, 255, 0.92)',
-          border: '1px solid rgba(0, 0, 0, 0.12)',
+          background: theme.overlayBg,
+          border: theme.overlayBorder,
           borderRadius: 8,
           cursor: 'pointer',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
+          boxShadow: theme.overlayShadow,
           backdropFilter: 'blur(8px)',
           WebkitBackdropFilter: 'blur(8px)',
           padding: 0,
         }}
       >
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-          <line x1="2" y1="4" x2="14" y2="4" stroke="#666" strokeWidth="1.5" strokeLinecap="round"/>
-          <line x1="2" y1="8" x2="14" y2="8" stroke="#666" strokeWidth="1.5" strokeLinecap="round"/>
-          <line x1="2" y1="12" x2="14" y2="12" stroke="#666" strokeWidth="1.5" strokeLinecap="round"/>
+          <line x1="2" y1="4" x2="14" y2="4" stroke={theme.textSecondary} strokeWidth="1.5" strokeLinecap="round"/>
+          <line x1="2" y1="8" x2="14" y2="8" stroke={theme.textSecondary} strokeWidth="1.5" strokeLinecap="round"/>
+          <line x1="2" y1="12" x2="14" y2="12" stroke={theme.textSecondary} strokeWidth="1.5" strokeLinecap="round"/>
         </svg>
       </button>
 
@@ -83,14 +85,14 @@ export function TitleBar({ onToggleSidebar, sidebarOpen }: TitleBarProps) {
           style={{
             fontSize: 14,
             fontWeight: 600,
-            color: '#333',
-            background: 'rgba(255, 255, 255, 0.92)',
-            border: '1px solid rgba(0, 0, 0, 0.2)',
+            color: theme.textPrimary,
+            background: theme.overlayBg,
+            border: theme.isDark ? '1px solid rgba(255, 255, 255, 0.2)' : '1px solid rgba(0, 0, 0, 0.2)',
             borderRadius: 6,
             padding: '4px 8px',
             outline: 'none',
             minWidth: 120,
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
+            boxShadow: theme.overlayShadow,
           }}
         />
       ) : (
@@ -102,13 +104,13 @@ export function TitleBar({ onToggleSidebar, sidebarOpen }: TitleBarProps) {
           style={{
             fontSize: 14,
             fontWeight: 600,
-            color: '#333',
-            background: 'rgba(255, 255, 255, 0.92)',
-            border: '1px solid rgba(0, 0, 0, 0.12)',
+            color: theme.textPrimary,
+            background: theme.overlayBg,
+            border: theme.overlayBorder,
             borderRadius: 8,
             padding: '6px 12px',
             cursor: 'pointer',
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
+            boxShadow: theme.overlayShadow,
             backdropFilter: 'blur(8px)',
             WebkitBackdropFilter: 'blur(8px)',
           }}

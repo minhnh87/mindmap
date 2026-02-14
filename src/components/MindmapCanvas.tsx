@@ -1,6 +1,7 @@
 import { useMemo, useRef, useCallback, useEffect, useState } from 'react';
 import { useMindmap } from '../store/MindmapContext.tsx';
 import { useEditing } from '../store/EditingContext.tsx';
+import { useTheme } from '../store/ThemeContext.tsx';
 import { computeLayout, getDepthScale } from '../layout/treeLayout.ts';
 import { Connector } from './Connector.tsx';
 import { MindmapNode, countDescendants } from './MindmapNode.tsx';
@@ -47,6 +48,7 @@ interface DragState {
 export function MindmapCanvas() {
   const { state, dispatch } = useMindmap();
   const { selectedNodeId, setSelectedNodeId, editingNodeId, setEditingNodeId } = useEditing();
+  const { theme } = useTheme();
   const svgRef = useRef<SVGSVGElement>(null);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
@@ -631,15 +633,15 @@ export function MindmapCanvas() {
           ghostStrokeWidth = 0;
         } else {
           ghostFill = 'transparent';
-          ghostTextColor = '#333333';
+          ghostTextColor = theme.textPrimary;
           ghostRx = 4;
           ghostStroke = 'none';
           ghostStrokeWidth = 0;
         }
         ghostShowRect = ghostIsRoot || ghostIsLevel1;
       } else {
-        ghostFill = ghostIsRoot ? draggedNode.color : '#FFFFFF';
-        ghostTextColor = ghostIsRoot ? '#FFFFFF' : '#333333';
+        ghostFill = ghostIsRoot ? draggedNode.color : theme.nodeFill;
+        ghostTextColor = ghostIsRoot ? '#FFFFFF' : theme.textPrimary;
         ghostRx = 8;
         ghostStroke = draggedNode.color;
         ghostStrokeWidth = 1;
@@ -699,7 +701,7 @@ export function MindmapCanvas() {
       ref={svgRef}
       width="100vw"
       height="100vh"
-      style={{ width: '100vw', height: '100vh', background: '#FAFAFA', cursor: cursorStyle }}
+      style={{ width: '100vw', height: '100vh', background: theme.canvasBg, cursor: cursorStyle }}
       onMouseDown={handleSvgMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}

@@ -2,6 +2,7 @@ import { useRef, useEffect, useState } from 'react';
 import type { MindmapNode as MindmapNodeType, LayoutTemplate } from '../types.ts';
 import type { NodeLayout } from '../layout/treeLayout.ts';
 import { getDepthScale, measureTextWidth } from '../layout/treeLayout.ts';
+import { useTheme } from '../store/ThemeContext.tsx';
 
 interface MindmapNodeProps {
   node: MindmapNodeType;
@@ -65,6 +66,7 @@ export function MindmapNode({
   previewHeight,
   template,
 }: MindmapNodeProps) {
+  const { theme } = useTheme();
   const { x, y } = layout;
   const width = previewWidth ?? layout.width;
   const height = previewHeight ?? layout.height;
@@ -116,15 +118,15 @@ export function MindmapNode({
       fill = 'transparent';
       stroke = 'none';
       strokeWidth = 0;
-      textColor = '#333333';
+      textColor = theme.textPrimary;
       rx = 4;
     }
   } else {
     // Classic template
-    fill = isRoot ? node.color : '#FFFFFF';
+    fill = isRoot ? node.color : theme.nodeFill;
     stroke = isSelected ? '#2196F3' : node.color;
     strokeWidth = isSelected ? 1.5 : 1;
-    textColor = isRoot ? '#FFFFFF' : '#333333';
+    textColor = isRoot ? '#FFFFFF' : theme.textPrimary;
     rx = 8;
   }
 
@@ -189,7 +191,7 @@ export function MindmapNode({
             width={width + 6}
             height={height + 6}
             rx={6}
-            fill="rgba(74, 144, 217, 0.08)"
+            fill={theme.selectionFill}
             stroke="#4A90D9"
             strokeWidth={1}
             opacity={0.7}
@@ -216,7 +218,7 @@ export function MindmapNode({
           width={width + 6}
           height={height + 6}
           rx={6}
-          fill="rgba(0, 0, 0, 0.02)"
+          fill={theme.isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)'}
           stroke={badgeColor}
           strokeWidth={1.5}
           opacity={0.6}
@@ -401,7 +403,7 @@ export function MindmapNode({
             cx={x + width + 2}
             cy={y + height / 2}
             r={6}
-            fill="#FFFFFF"
+            fill={theme.nodeFill}
             stroke={badgeColor}
             strokeWidth={1}
           />

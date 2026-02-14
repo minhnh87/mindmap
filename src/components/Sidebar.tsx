@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useMindmap } from '../store/MindmapContext';
+import { useTheme } from '../store/ThemeContext';
 import {
   loadMindmapList,
   saveMindmapList,
@@ -29,6 +30,7 @@ interface SidebarProps {
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { state, dispatch } = useMindmap();
+  const { theme } = useTheme();
   const [mindmapList, setMindmapList] = useState<MindmapMeta[]>([]);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
@@ -250,7 +252,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0,0,0,0.15)',
+            background: theme.backdropColor,
             zIndex: 89,
           }}
         />
@@ -267,8 +269,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           zIndex: 90,
           transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
           transition: 'transform 0.2s ease',
-          background: '#fff',
-          borderRight: '1px solid rgba(0,0,0,0.1)',
+          background: theme.sidebarBg,
+          borderRight: `1px solid ${theme.sidebarBorder}`,
           display: 'flex',
           flexDirection: 'column',
           fontFamily: 'system-ui, -apple-system, sans-serif',
@@ -278,13 +280,13 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         <div
           style={{
             padding: '16px',
-            borderBottom: '1px solid rgba(0,0,0,0.08)',
+            borderBottom: `1px solid ${theme.sidebarBorder}`,
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
           }}
         >
-          <span style={{ fontSize: 15, fontWeight: 600, color: '#333' }}>
+          <span style={{ fontSize: 15, fontWeight: 600, color: theme.textPrimary }}>
             Mindmaps
           </span>
           <button
@@ -296,14 +298,14 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               background: 'transparent',
               cursor: 'pointer',
               fontSize: 18,
-              color: '#666',
+              color: theme.textSecondary,
               borderRadius: 6,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'rgba(0,0,0,0.06)';
+              e.currentTarget.style.background = theme.overlayHover;
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.background = 'transparent';
@@ -335,9 +337,9 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                     ? '3px solid #4A90D9'
                     : '3px solid transparent',
                   background: isActive
-                    ? 'rgba(74, 144, 217, 0.08)'
+                    ? theme.sidebarActiveItem
                     : isHovered
-                      ? 'rgba(0,0,0,0.03)'
+                      ? theme.sidebarItemHover
                       : 'transparent',
                   display: 'flex',
                   alignItems: 'center',
@@ -369,6 +371,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                         borderRadius: 4,
                         outline: 'none',
                         fontFamily: 'inherit',
+                        background: theme.sidebarBg,
+                        color: theme.textPrimary,
                       }}
                     />
                   ) : (
@@ -377,7 +381,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                         style={{
                           fontSize: 13,
                           fontWeight: isActive ? 500 : 400,
-                          color: '#333',
+                          color: theme.textPrimary,
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -388,7 +392,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                       <div
                         style={{
                           fontSize: 11,
-                          color: '#999',
+                          color: theme.textMuted,
                           marginTop: 2,
                         }}
                       >
@@ -417,11 +421,11 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        color: '#888',
+                        color: theme.textSecondary,
                         fontSize: 13,
                       }}
                       onMouseEnter={(e) => {
-                        e.currentTarget.style.background = 'rgba(0,0,0,0.08)';
+                        e.currentTarget.style.background = theme.overlayHover;
                       }}
                       onMouseLeave={(e) => {
                         e.currentTarget.style.background = 'transparent';
@@ -444,7 +448,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        color: '#888',
+                        color: theme.textSecondary,
                         fontSize: 13,
                       }}
                       onMouseEnter={(e) => {
@@ -453,7 +457,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                       }}
                       onMouseLeave={(e) => {
                         e.currentTarget.style.background = 'transparent';
-                        e.currentTarget.style.color = '#888';
+                        e.currentTarget.style.color = theme.textSecondary;
                       }}
                     >
                       <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
@@ -471,7 +475,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         <div
           style={{
             padding: '12px 16px',
-            borderTop: '1px solid rgba(0,0,0,0.08)',
+            borderTop: `1px solid ${theme.sidebarBorder}`,
             display: 'flex',
             flexDirection: 'column',
             gap: 8,
@@ -504,15 +508,15 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             style={{
               padding: '8px 12px',
               background: 'transparent',
-              border: '1px solid rgba(0,0,0,0.12)',
+              border: `1px solid ${theme.sidebarBorder}`,
               borderRadius: 8,
               cursor: 'pointer',
               fontSize: 13,
-              color: '#666',
+              color: theme.textSecondary,
               fontFamily: 'inherit',
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'rgba(0,0,0,0.04)';
+              e.currentTarget.style.background = theme.overlayHover;
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.background = 'transparent';

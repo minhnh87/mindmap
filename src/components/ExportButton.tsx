@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useMindmap } from '../store/MindmapContext';
+import { useTheme } from '../store/ThemeContext';
 
 export function ExportButton() {
   const { state } = useMindmap();
+  const { theme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
 
   // Close on Escape
@@ -64,21 +66,21 @@ export function ExportButton() {
           alignItems: 'center',
           gap: 6,
           padding: '8px 14px',
-          background: 'rgba(255, 255, 255, 0.92)',
-          border: '1px solid rgba(0, 0, 0, 0.12)',
+          background: theme.overlayBg,
+          border: theme.overlayBorder,
           borderRadius: 8,
           cursor: 'pointer',
           fontSize: 13,
-          color: '#333',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
+          color: theme.textPrimary,
+          boxShadow: theme.overlayShadow,
           backdropFilter: 'blur(8px)',
           WebkitBackdropFilter: 'blur(8px)',
         }}
       >
         {/* Download icon */}
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-          <path d="M8 2v8M8 10l-3-3M8 10l3-3" stroke="#666" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-          <path d="M3 13h10" stroke="#666" strokeWidth="1.2" strokeLinecap="round"/>
+          <path d="M8 2v8M8 10l-3-3M8 10l3-3" stroke={theme.textSecondary} strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M3 13h10" stroke={theme.textSecondary} strokeWidth="1.2" strokeLinecap="round"/>
         </svg>
         Export
         <svg
@@ -91,7 +93,7 @@ export function ExportButton() {
             transition: 'transform 0.15s ease',
           }}
         >
-          <path d="M1 1L5 5L9 1" stroke="#666" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M1 1L5 5L9 1" stroke={theme.textSecondary} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
 
@@ -102,10 +104,10 @@ export function ExportButton() {
           top: '100%',
           right: 0,
           marginTop: 6,
-          background: 'rgba(255, 255, 255, 0.96)',
-          border: '1px solid rgba(0, 0, 0, 0.12)',
+          background: theme.isDark ? 'rgba(42, 42, 62, 0.98)' : 'rgba(255, 255, 255, 0.96)',
+          border: theme.overlayBorder,
           borderRadius: 10,
-          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.12)',
+          boxShadow: theme.isDark ? '0 4px 16px rgba(0, 0, 0, 0.3)' : '0 4px 16px rgba(0, 0, 0, 0.12)',
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
           overflow: 'hidden',
@@ -124,9 +126,9 @@ export function ExportButton() {
               cursor: 'pointer',
               textAlign: 'left',
               fontSize: 13,
-              color: '#333',
+              color: theme.textPrimary,
             }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(0,0,0,0.04)'; }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = theme.overlayHover; }}
             onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
           >
             JSON (.json)

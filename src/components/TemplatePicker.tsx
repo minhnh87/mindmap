@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useMindmap } from '../store/MindmapContext';
+import { useTheme } from '../store/ThemeContext';
 import type { LayoutTemplate } from '../types';
 
 const TEMPLATES: { id: LayoutTemplate; name: string; description: string }[] = [
@@ -9,6 +10,7 @@ const TEMPLATES: { id: LayoutTemplate; name: string; description: string }[] = [
 
 export function TemplatePicker() {
   const { state, dispatch } = useMindmap();
+  const { theme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
 
   const currentTemplate = TEMPLATES.find(t => t.id === state.layoutTemplate) || TEMPLATES[0];
@@ -57,22 +59,22 @@ export function TemplatePicker() {
           alignItems: 'center',
           gap: 6,
           padding: '8px 14px',
-          background: 'rgba(255, 255, 255, 0.92)',
-          border: '1px solid rgba(0, 0, 0, 0.12)',
+          background: theme.overlayBg,
+          border: theme.overlayBorder,
           borderRadius: 8,
           cursor: 'pointer',
           fontSize: 13,
-          color: '#333',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
+          color: theme.textPrimary,
+          boxShadow: theme.overlayShadow,
           backdropFilter: 'blur(8px)',
           WebkitBackdropFilter: 'blur(8px)',
         }}
       >
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-          <rect x="1" y="1" width="6" height="6" rx="1" stroke="#666" strokeWidth="1.2"/>
-          <rect x="9" y="1" width="6" height="6" rx="1" stroke="#666" strokeWidth="1.2"/>
-          <rect x="1" y="9" width="6" height="6" rx="1" stroke="#666" strokeWidth="1.2"/>
-          <rect x="9" y="9" width="6" height="6" rx="1" stroke="#666" strokeWidth="1.2"/>
+          <rect x="1" y="1" width="6" height="6" rx="1" stroke={theme.textSecondary} strokeWidth="1.2"/>
+          <rect x="9" y="1" width="6" height="6" rx="1" stroke={theme.textSecondary} strokeWidth="1.2"/>
+          <rect x="1" y="9" width="6" height="6" rx="1" stroke={theme.textSecondary} strokeWidth="1.2"/>
+          <rect x="9" y="9" width="6" height="6" rx="1" stroke={theme.textSecondary} strokeWidth="1.2"/>
         </svg>
         {currentTemplate.name}
         <svg
@@ -85,7 +87,7 @@ export function TemplatePicker() {
             transition: 'transform 0.15s ease',
           }}
         >
-          <path d="M1 1L5 5L9 1" stroke="#666" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M1 1L5 5L9 1" stroke={theme.textSecondary} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
 
@@ -96,10 +98,10 @@ export function TemplatePicker() {
           top: '100%',
           right: 0,
           marginTop: 6,
-          background: 'rgba(255, 255, 255, 0.96)',
-          border: '1px solid rgba(0, 0, 0, 0.12)',
+          background: theme.isDark ? 'rgba(42, 42, 62, 0.98)' : 'rgba(255, 255, 255, 0.96)',
+          border: theme.overlayBorder,
           borderRadius: 10,
-          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.12)',
+          boxShadow: theme.isDark ? '0 4px 16px rgba(0, 0, 0, 0.3)' : '0 4px 16px rgba(0, 0, 0, 0.12)',
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
           overflow: 'hidden',
@@ -119,24 +121,24 @@ export function TemplatePicker() {
                 width: '100%',
                 padding: '10px 14px',
                 border: 'none',
-                background: state.layoutTemplate === template.id ? 'rgba(74, 144, 217, 0.08)' : 'transparent',
+                background: state.layoutTemplate === template.id ? theme.sidebarActiveItem : 'transparent',
                 cursor: 'pointer',
                 textAlign: 'left',
                 borderLeft: state.layoutTemplate === template.id ? '3px solid #4A90D9' : '3px solid transparent',
               }}
               onMouseEnter={(e) => {
                 if (state.layoutTemplate !== template.id) {
-                  e.currentTarget.style.background = 'rgba(0, 0, 0, 0.04)';
+                  e.currentTarget.style.background = theme.overlayHover;
                 }
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = state.layoutTemplate === template.id ? 'rgba(74, 144, 217, 0.08)' : 'transparent';
+                e.currentTarget.style.background = state.layoutTemplate === template.id ? theme.sidebarActiveItem : 'transparent';
               }}
             >
-              <span style={{ fontSize: 13, fontWeight: 500, color: '#333' }}>
+              <span style={{ fontSize: 13, fontWeight: 500, color: theme.textPrimary }}>
                 {template.name}
               </span>
-              <span style={{ fontSize: 11, color: '#888', marginTop: 2 }}>
+              <span style={{ fontSize: 11, color: theme.textMuted, marginTop: 2 }}>
                 {template.description}
               </span>
             </button>
