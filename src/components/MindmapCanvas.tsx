@@ -10,6 +10,8 @@ const ZOOM_SENSITIVITY = 0.001;
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 3;
 const DRAG_THRESHOLD = 5;
+const ZOOM_KEY = 'mindmap-zoom';
+const DEFAULT_ZOOM = 1.4;
 
 // Check if candidateId is the same as ancestorId or a descendant of it
 function isDescendantOf(
@@ -51,7 +53,16 @@ export function MindmapCanvas() {
   const { theme } = useTheme();
   const svgRef = useRef<SVGSVGElement>(null);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(() => {
+    const saved = localStorage.getItem(ZOOM_KEY);
+    if (saved) {
+      const parsed = parseFloat(saved);
+      if (!isNaN(parsed) && parsed >= MIN_ZOOM && parsed <= MAX_ZOOM) {
+        return parsed;
+      }
+    }
+    return DEFAULT_ZOOM;
+  });
   const isPanning = useRef(false);
   const didDrag = useRef(false);
   const lastMouse = useRef({ x: 0, y: 0 });
@@ -96,6 +107,11 @@ export function MindmapCanvas() {
     // Only run on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Persist zoom level to localStorage
+  useEffect(() => {
+    localStorage.setItem(ZOOM_KEY, String(zoom));
+  }, [zoom]);
 
   // When a new child is added, auto-select and enter edit mode on it
   useEffect(() => {
@@ -480,10 +496,10 @@ export function MindmapCanvas() {
         e.preventDefault();
         setZoom((prev) => Math.max(MIN_ZOOM, prev / 1.15));
       }
-      // Cmd/Ctrl + "0" → reset zoom to 1
+      // Cmd/Ctrl + "0" → reset zoom to default
       else if (e.key === '0') {
         e.preventDefault();
-        setZoom(1);
+        setZoom(DEFAULT_ZOOM);
       }
     };
 
