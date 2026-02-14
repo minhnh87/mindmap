@@ -138,6 +138,10 @@ export function MindmapNode({
   const activeFontWeight = scale.fontWeight ?? 400;
   const activePadding = padding;
 
+  // Smart alignment: center short single-line text in Classic, left-align multi-line/wrapping text
+  const isMultiLine = node.text.includes('\n') || height > scale.minHeight + scale.lineHeight * 0.5;
+  const useLeftAlign = isClean || isMultiLine;
+
   return (
     <g
       onClick={onClick}
@@ -257,7 +261,7 @@ export function MindmapNode({
               height: '100%',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: isClean && isDeepNode ? 'flex-start' : 'center',
+              justifyContent: 'flex-start',
               padding: activePadding,
               boxSizing: 'border-box',
             }}
@@ -296,7 +300,7 @@ export function MindmapNode({
                 fontSize: activeFontSize,
                 fontFamily: 'system-ui, sans-serif',
                 fontWeight: activeFontWeight,
-                textAlign: isClean && isDeepNode ? 'left' : 'center',
+                textAlign: 'left',
                 padding: 0,
                 margin: 0,
                 boxSizing: 'border-box',
@@ -331,12 +335,12 @@ export function MindmapNode({
               height: '100%',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: isClean && isDeepNode ? 'flex-start' : 'center',
+              justifyContent: useLeftAlign ? 'flex-start' : 'center',
               color: textColor,
               fontSize: activeFontSize,
               fontFamily: 'system-ui, sans-serif',
               fontWeight: activeFontWeight,
-              textAlign: isClean && isDeepNode ? 'left' : 'center',
+              textAlign: useLeftAlign ? 'left' : 'center',
               padding: activePadding,
               boxSizing: 'border-box',
               wordWrap: 'break-word',

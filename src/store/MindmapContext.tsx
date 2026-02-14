@@ -5,10 +5,18 @@ import {
   useEffect,
   type ReactNode,
 } from 'react';
-import type { MindmapNode, MindmapSnapshot, MindmapState, LayoutTemplate } from '../types.ts';
+import type { MindmapNode, MindmapSnapshot, MindmapState, LayoutTemplate, MindmapMeta } from '../types.ts';
 import { BRANCH_COLORS } from './defaults.ts';
 import { defaultState } from './defaults.ts';
-import { loadMindmap, saveMindmap } from './persistence.ts';
+import {
+  loadMindmapList,
+  saveMindmapList,
+  loadMindmapById,
+  saveMindmapById,
+  migrateOldData,
+  getActiveId,
+  setActiveId,
+} from './persistence.ts';
 
 // ── Actions ──────────────────────────────────────────────
 
@@ -25,7 +33,12 @@ type Action =
   | { type: 'REDO' }
   | { type: 'LOAD'; snapshot: MindmapSnapshot }
   | { type: 'PASTE_SUBTREE'; targetParentId: string; newNodes: Record<string, MindmapNode>; newRootId: string }
-  | { type: 'SET_TEMPLATE'; template: LayoutTemplate };
+  | { type: 'SET_TEMPLATE'; template: LayoutTemplate }
+  | { type: 'SWITCH_MINDMAP'; id: string; snapshot: MindmapSnapshot; name: string; layoutTemplate: LayoutTemplate }
+  | { type: 'CREATE_MINDMAP'; id: string; name: string }
+  | { type: 'DELETE_MINDMAP'; id: string; switchToId: string; switchToSnapshot: MindmapSnapshot; switchToName: string; switchToTemplate: LayoutTemplate }
+  | { type: 'RENAME_MINDMAP'; name: string }
+  | { type: 'IMPORT_MINDMAP'; id: string; name: string; snapshot: MindmapSnapshot; layoutTemplate: LayoutTemplate };
 
 // ── Helpers ──────────────────────────────────────────────
 
@@ -340,11 +353,11 @@ function reducer(state: MindmapState, action: Action): MindmapState {
       if (state.history.length === 0) return state;
       const prev = state.history[state.history.length - 1];
       return {
+        ...state,
         nodes: prev.nodes,
         rootId: prev.rootId,
         history: state.history.slice(0, -1),
         future: [snapshot(state), ...state.future],
-        layoutTemplate: state.layoutTemplate,
       };
     }
 
@@ -352,11 +365,11 @@ function reducer(state: MindmapState, action: Action): MindmapState {
       if (state.future.length === 0) return state;
       const next = state.future[0];
       return {
+        ...state,
         nodes: next.nodes,
         rootId: next.rootId,
         history: [...state.history, snapshot(state)],
         future: state.future.slice(1),
-        layoutTemplate: state.layoutTemplate,
       };
     }
 
@@ -392,11 +405,59 @@ function reducer(state: MindmapState, action: Action): MindmapState {
 
     case 'LOAD': {
       return {
+        ...state,
         nodes: action.snapshot.nodes,
         rootId: action.snapshot.rootId,
         history: [],
         future: [],
-        layoutTemplate: state.layoutTemplate,
+      };
+    }
+
+    case 'SWITCH_MINDMAP': {
+      return {
+        nodes: action.snapshot.nodes,
+        rootId: action.snapshot.rootId,
+        history: [],
+        future: [],
+        layoutTemplate: action.layoutTemplate,
+        currentMindmapId: action.id,
+        mindmapName: action.name,
+      };
+    }
+
+    case 'CREATE_MINDMAP': {
+      return {
+        ...defaultState,
+        currentMindmapId: action.id,
+        mindmapName: action.name,
+      };
+    }
+
+    case 'DELETE_MINDMAP': {
+      return {
+        nodes: action.switchToSnapshot.nodes,
+        rootId: action.switchToSnapshot.rootId,
+        history: [],
+        future: [],
+        layoutTemplate: action.switchToTemplate,
+        currentMindmapId: action.switchToId,
+        mindmapName: action.switchToName,
+      };
+    }
+
+    case 'RENAME_MINDMAP': {
+      return { ...state, mindmapName: action.name };
+    }
+
+    case 'IMPORT_MINDMAP': {
+      return {
+        nodes: action.snapshot.nodes,
+        rootId: action.snapshot.rootId,
+        history: [],
+        future: [],
+        layoutTemplate: action.layoutTemplate,
+        currentMindmapId: action.id,
+        mindmapName: action.name,
       };
     }
   }
@@ -413,23 +474,75 @@ const MindmapContext = createContext<MindmapContextValue | null>(null);
 
 export function MindmapProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, defaultState, (initial) => {
-    const saved = loadMindmap();
-    if (saved) {
-      return {
-        nodes: saved.nodes,
-        rootId: saved.rootId,
-        history: [],
-        future: [],
-        layoutTemplate: saved.layoutTemplate ?? 'classic',
-      };
+    let list = loadMindmapList();
+
+    // Migration: old single-mindmap format
+    if (list.length === 0) {
+      const migrated = migrateOldData();
+      if (migrated) {
+        const meta: MindmapMeta = {
+          id: migrated.id,
+          name: 'My Mindmap',
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        };
+        list = [meta];
+        saveMindmapList(list);
+        saveMindmapById(migrated.id, migrated.data);
+        setActiveId(migrated.id);
+      }
     }
-    return initial;
+
+    // If we have a list, load the active mindmap
+    if (list.length > 0) {
+      const activeId = getActiveId() || list[0].id;
+      const data = loadMindmapById(activeId);
+      const meta = list.find(m => m.id === activeId) || list[0];
+      if (data) {
+        return {
+          nodes: data.nodes,
+          rootId: data.rootId,
+          history: [],
+          future: [],
+          layoutTemplate: data.layoutTemplate ?? 'classic',
+          currentMindmapId: meta.id,
+          mindmapName: meta.name,
+        };
+      }
+    }
+
+    // Fresh start: create first mindmap
+    const newId = crypto.randomUUID();
+    const meta: MindmapMeta = {
+      id: newId,
+      name: 'Untitled Mindmap',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    saveMindmapList([meta]);
+    setActiveId(newId);
+    return { ...initial, currentMindmapId: newId, mindmapName: 'Untitled Mindmap' };
   });
 
   // persist on every state change
   useEffect(() => {
-    saveMindmap({ nodes: state.nodes, rootId: state.rootId, layoutTemplate: state.layoutTemplate });
-  }, [state.nodes, state.rootId, state.layoutTemplate]);
+    saveMindmapById(state.currentMindmapId, {
+      nodes: state.nodes,
+      rootId: state.rootId,
+      layoutTemplate: state.layoutTemplate,
+    });
+
+    // Also update the list's updatedAt timestamp
+    const list = loadMindmapList();
+    const idx = list.findIndex(m => m.id === state.currentMindmapId);
+    if (idx >= 0) {
+      list[idx].updatedAt = Date.now();
+      list[idx].name = state.mindmapName;
+      saveMindmapList(list);
+    }
+
+    setActiveId(state.currentMindmapId);
+  }, [state.nodes, state.rootId, state.layoutTemplate, state.currentMindmapId, state.mindmapName]);
 
   return (
     <MindmapContext.Provider value={{ state, dispatch }}>

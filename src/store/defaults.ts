@@ -34,4 +34,6 @@ export const defaultState: MindmapState = {
   history: [],
   future: [],
   layoutTemplate: 'classic',
+  currentMindmapId: '',
+  mindmapName: 'Untitled Mindmap',
 };

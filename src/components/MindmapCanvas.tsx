@@ -463,6 +463,32 @@ export function MindmapCanvas() {
     }
   }, [editingNodeId, commitEdit, setSelectedNodeId]);
 
+  // Intercept browser zoom keys (Cmd+=/Cmd+-/Cmd+0) and apply custom zoom instead
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+
+      // Cmd/Ctrl + "=" or "+" → zoom in
+      if (e.key === '=' || e.key === '+') {
+        e.preventDefault();
+        setZoom((prev) => Math.min(MAX_ZOOM, prev * 1.15));
+      }
+      // Cmd/Ctrl + "-" → zoom out
+      else if (e.key === '-') {
+        e.preventDefault();
+        setZoom((prev) => Math.max(MIN_ZOOM, prev / 1.15));
+      }
+      // Cmd/Ctrl + "0" → reset zoom to 1
+      else if (e.key === '0') {
+        e.preventDefault();
+        setZoom(1);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   // Use native event listener to avoid passive wheel event issue
   useEffect(() => {
     const svg = svgRef.current;

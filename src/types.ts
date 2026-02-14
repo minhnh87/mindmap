@@ -16,10 +16,19 @@ export interface MindmapSnapshot {
 
 export type LayoutTemplate = 'classic' | 'clean';
 
+export interface MindmapMeta {
+  id: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface MindmapState {
   nodes: Record<string, MindmapNode>;
   rootId: string;
   history: MindmapSnapshot[];
   future: MindmapSnapshot[];
   layoutTemplate: LayoutTemplate;
+  currentMindmapId: string;
+  mindmapName: string;
 }
