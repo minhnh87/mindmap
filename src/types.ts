@@ -7,6 +7,8 @@ export interface MindmapNode {
   collapsed: boolean;
   customWidth?: number;
   customHeight?: number;
+  notes?: string;
+  icon?: string;
 }
 
 export interface MindmapSnapshot {

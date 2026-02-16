@@ -1,21 +1,61 @@
-import { useState } from 'react'
+import { useState, useRef, useCallback } from 'react'
 import { MindmapCanvas } from './components/MindmapCanvas.tsx'
 import { KeyboardHandler } from './components/KeyboardHandler.tsx'
 import { TemplatePicker } from './components/TemplatePicker.tsx'
 import { ExportButton } from './components/ExportButton.tsx'
 import { Sidebar } from './components/Sidebar.tsx'
+import { NotesPanel } from './components/NotesPanel.tsx'
+import { EmojiPicker } from './components/EmojiPicker.tsx'
 import { TitleBar } from './components/TitleBar.tsx'
+import { useMindmap } from './store/MindmapContext.tsx'
 import { useTheme } from './store/ThemeContext.tsx'
 
 function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [notesNodeId, setNotesNodeId] = useState<string | null>(null)
+  const [emojiPickerState, setEmojiPickerState] = useState<{
+    nodeId: string;
+    position: { x: number; y: number };
+  } | null>(null)
+  const { state, dispatch } = useMindmap()
   const { theme, toggleTheme } = useTheme()
+
+  // Ref to hold MindmapCanvas's emoji picker opener (needs screen position calc)
+  const emojiPickerOpenerRef = useRef<((nodeId: string) => void) | null>(null)
+
+  const handleOpenEmojiPickerFromKeyboard = useCallback((nodeId: string) => {
+    emojiPickerOpenerRef.current?.(nodeId);
+  }, [])
 
   return (
     <>
-      <KeyboardHandler />
-      <MindmapCanvas />
+      <KeyboardHandler notesNodeId={notesNodeId} onToggleNotes={(nodeId) => {
+        setNotesNodeId(prev => prev === nodeId ? null : nodeId)
+      }} onOpenEmojiPicker={handleOpenEmojiPickerFromKeyboard} />
+      <MindmapCanvas
+        onOpenNotes={setNotesNodeId}
+        onOpenEmojiPicker={(info) => {
+          setEmojiPickerState(info);
+        }}
+        registerEmojiPickerOpener={(opener) => { emojiPickerOpenerRef.current = opener; }}
+      />
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <NotesPanel nodeId={notesNodeId} onClose={() => setNotesNodeId(null)} />
+      {emojiPickerState && (
+        <EmojiPicker
+          position={emojiPickerState.position}
+          currentIcon={state.nodes[emojiPickerState.nodeId]?.icon}
+          onSelect={(emoji) => {
+            dispatch({ type: 'UPDATE_ICON', nodeId: emojiPickerState.nodeId, icon: emoji });
+            setEmojiPickerState(null);
+          }}
+          onRemove={() => {
+            dispatch({ type: 'UPDATE_ICON', nodeId: emojiPickerState.nodeId, icon: '' });
+            setEmojiPickerState(null);
+          }}
+          onClose={() => setEmojiPickerState(null)}
+        />
+      )}
       <TitleBar onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} sidebarOpen={sidebarOpen} />
       <ExportButton />
       {/* Dark mode toggle */}

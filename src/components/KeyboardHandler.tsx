@@ -14,7 +14,13 @@ function collectSubtreeIds(nodes: Record<string, MindmapNode>, nodeId: string): 
   return result;
 }
 
-export function KeyboardHandler() {
+interface KeyboardHandlerProps {
+  notesNodeId?: string | null;
+  onToggleNotes?: (nodeId: string) => void;
+  onOpenEmojiPicker?: (nodeId: string) => void;
+}
+
+export function KeyboardHandler({ notesNodeId, onToggleNotes, onOpenEmojiPicker }: KeyboardHandlerProps = {}) {
   const { state, dispatch } = useMindmap();
   const { selectedNodeId, setSelectedNodeId, editingNodeId, setEditingNodeId } = useEditing();
   const clipboardRef = useRef<{ rootNode: MindmapNode; nodes: Record<string, MindmapNode> } | null>(null);
@@ -91,6 +97,12 @@ export function KeyboardHandler() {
         return;
       }
 
+      // Don't handle shortcuts when focus is in a textarea/input outside the SVG (e.g. notes panel)
+      const active = document.activeElement;
+      if (active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT') && !active.closest('svg')) {
+        return;
+      }
+
       // During editing, suppress Tab (prevent focus escape) but let other keys through
       // (Escape, Enter, and Tab are handled by the inline editor)
       if (isEditing) {
@@ -164,12 +176,30 @@ export function KeyboardHandler() {
           dispatch({ type: 'TOGGLE_COLLAPSE', nodeId: selectedNodeId });
           break;
         }
+
+        case 'n':
+        case 'N': {
+          if (onToggleNotes) {
+            e.preventDefault();
+            onToggleNotes(selectedNodeId);
+          }
+          break;
+        }
+
+        case 'i':
+        case 'I': {
+          if (onOpenEmojiPicker) {
+            e.preventDefault();
+            onOpenEmojiPicker(selectedNodeId);
+          }
+          break;
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedNodeId, editingNodeId, state, dispatch, setSelectedNodeId, setEditingNodeId]);
+  }, [selectedNodeId, editingNodeId, state, dispatch, setSelectedNodeId, setEditingNodeId, notesNodeId, onToggleNotes, onOpenEmojiPicker]);
 
   return null;
 }

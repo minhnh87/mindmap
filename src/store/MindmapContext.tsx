@@ -26,6 +26,8 @@ type Action =
   | { type: 'ADD_PARENT'; nodeId: string; newId?: string }
   | { type: 'DELETE_NODE'; nodeId: string }
   | { type: 'UPDATE_TEXT'; nodeId: string; text: string }
+  | { type: 'UPDATE_NOTES'; nodeId: string; notes: string }
+  | { type: 'UPDATE_ICON'; nodeId: string; icon: string }
   | { type: 'TOGGLE_COLLAPSE'; nodeId: string }
   | { type: 'MOVE_NODE'; nodeId: string; newParentId: string; insertIndex?: number }
   | { type: 'RESIZE_NODE'; nodeId: string; width?: number; height?: number }
@@ -254,6 +256,34 @@ function reducer(state: MindmapState, action: Action): MindmapState {
         nodes: {
           ...state.nodes,
           [action.nodeId]: { ...node, text: action.text },
+        },
+      };
+    }
+
+    case 'UPDATE_NOTES': {
+      const node = state.nodes[action.nodeId];
+      if (!node) return state;
+
+      return {
+        ...state,
+        ...pushHistory(state),
+        nodes: {
+          ...state.nodes,
+          [action.nodeId]: { ...node, notes: action.notes },
+        },
+      };
+    }
+
+    case 'UPDATE_ICON': {
+      const node = state.nodes[action.nodeId];
+      if (!node) return state;
+
+      return {
+        ...state,
+        ...pushHistory(state),
+        nodes: {
+          ...state.nodes,
+          [action.nodeId]: { ...node, icon: action.icon || undefined },
         },
       };
     }

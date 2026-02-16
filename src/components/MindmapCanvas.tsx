@@ -11,7 +11,7 @@ const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 3;
 const DRAG_THRESHOLD = 5;
 const ZOOM_KEY = 'mindmap-zoom';
-const DEFAULT_ZOOM = 1.4;
+const DEFAULT_ZOOM = 1.5;
 
 // Check if candidateId is the same as ancestorId or a descendant of it
 function isDescendantOf(
@@ -47,7 +47,13 @@ interface DragState {
   dropIndicator: DropIndicator | null;
 }
 
-export function MindmapCanvas() {
+interface MindmapCanvasProps {
+  onOpenNotes?: (nodeId: string) => void;
+  onOpenEmojiPicker?: (info: { nodeId: string; position: { x: number; y: number } }) => void;
+  registerEmojiPickerOpener?: (opener: (nodeId: string) => void) => void;
+}
+
+export function MindmapCanvas({ onOpenNotes, onOpenEmojiPicker, registerEmojiPickerOpener }: MindmapCanvasProps) {
   const { state, dispatch } = useMindmap();
   const { selectedNodeId, setSelectedNodeId, editingNodeId, setEditingNodeId } = useEditing();
   const { theme } = useTheme();
@@ -176,6 +182,22 @@ export function MindmapCanvas() {
   const cancelEdit = useCallback(() => {
     setEditingNodeId(null);
   }, [setEditingNodeId]);
+
+  const handleOpenEmojiPicker = useCallback((nodeId: string) => {
+    const nodeLayout = layoutMap.get(nodeId);
+    if (!nodeLayout || !svgRef.current || !onOpenEmojiPicker) return;
+
+    const svgRect = svgRef.current.getBoundingClientRect();
+    const screenX = nodeLayout.x * zoom + pan.x + svgRect.left;
+    const screenY = (nodeLayout.y + nodeLayout.height) * zoom + pan.y + svgRect.top + 8;
+
+    onOpenEmojiPicker({ nodeId, position: { x: screenX, y: screenY } });
+  }, [layoutMap, zoom, pan, onOpenEmojiPicker]);
+
+  // Register the emoji picker opener so keyboard shortcuts can trigger it
+  useEffect(() => {
+    registerEmojiPickerOpener?.(handleOpenEmojiPicker);
+  }, [registerEmojiPickerOpener, handleOpenEmojiPicker]);
 
   const handleNodeClick = useCallback((nodeId: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -599,6 +621,7 @@ export function MindmapCanvas() {
         onResizeStart={handleResizeStart}
         previewWidth={resizePreview?.nodeId === nodeId ? resizePreview.width : undefined}
         previewHeight={resizePreview?.nodeId === nodeId ? resizePreview.height : undefined}
+        onOpenNotes={onOpenNotes}
       />
     );
   }
@@ -700,7 +723,7 @@ export function MindmapCanvas() {
                 pointerEvents: 'none',
               }}
             >
-              {draggedNode.text}
+              {draggedNode.icon ? `${draggedNode.icon} ${draggedNode.text}` : draggedNode.text}
             </div>
           </foreignObject>
         </g>

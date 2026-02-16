@@ -26,6 +26,7 @@ interface MindmapNodeProps {
   previewWidth?: number;
   previewHeight?: number;
   template: LayoutTemplate;
+  onOpenNotes?: (nodeId: string) => void;
 }
 
 function countDescendants(
@@ -65,6 +66,7 @@ export function MindmapNode({
   previewWidth,
   previewHeight,
   template,
+  onOpenNotes,
 }: MindmapNodeProps) {
   const { theme } = useTheme();
   const { x, y } = layout;
@@ -353,7 +355,7 @@ export function MindmapNode({
               userSelect: 'none',
             }}
           >
-            {node.text}
+            {node.icon ? `${node.icon} ${node.text}` : node.text}
           </div>
         </foreignObject>
       )}
@@ -420,6 +422,31 @@ export function MindmapNode({
           >
             −
           </text>
+        </g>
+      )}
+      {/* Note indicator icon — show for nodes with notes */}
+      {node.notes && node.notes.trim().length > 0 && onOpenNotes && (
+        <g
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenNotes(node.id);
+          }}
+          onMouseDown={(e) => e.stopPropagation()}
+          style={{ cursor: 'pointer' }}
+          opacity={isHovered ? 0.8 : 0.5}
+        >
+          <svg
+            x={x + width - 16}
+            y={y + height - 16}
+            width={12}
+            height={12}
+            viewBox="0 0 16 16"
+          >
+            <path
+              d="M4 1h8a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V2a1 1 0 011-1zm1 3v1.5h6V4H5zm0 3v1.5h6V7H5zm0 3v1.5h4V10H5z"
+              fill={isClean && (isRoot || isLevel1) ? '#FFFFFF' : theme.textSecondary}
+            />
+          </svg>
         </g>
       )}
       {/* Resize handles — invisible but functional when selected, not editing, not dragging */}
