@@ -7,6 +7,7 @@ import { Sidebar } from './components/Sidebar.tsx'
 import { NotesPanel } from './components/NotesPanel.tsx'
 import { EmojiPicker } from './components/EmojiPicker.tsx'
 import { TitleBar } from './components/TitleBar.tsx'
+import { CloudSyncButtons } from './components/CloudSyncButtons.tsx'
 import { useMindmap } from './store/MindmapContext.tsx'
 import { useTheme } from './store/ThemeContext.tsx'
 
@@ -58,6 +59,7 @@ function App() {
       )}
       <TitleBar onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} sidebarOpen={sidebarOpen} />
       <ExportButton />
+      <CloudSyncButtons />
       {/* Dark mode toggle */}
       <button
         onClick={toggleTheme}
