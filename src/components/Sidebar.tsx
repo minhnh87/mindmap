@@ -7,6 +7,7 @@ import {
   loadMindmapById,
   saveMindmapById,
   deleteMindmapById,
+  setActiveId,
   isValidSnapshot,
 } from '../store/persistence';
 import type { MindmapMeta, LayoutTemplate } from '../types';
@@ -43,7 +44,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   // Refresh list when sidebar opens
   useEffect(() => {
     if (isOpen) {
-      setMindmapList(loadMindmapList());
+      loadMindmapList().then(list => setMindmapList(list));
     }
   }, [isOpen]);
 
@@ -71,21 +72,21 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
     }
   }, [renamingId]);
 
-  const saveCurrentMindmap = useCallback(() => {
-    saveMindmapById(state.currentMindmapId, {
+  const saveCurrentMindmap = useCallback(async () => {
+    await saveMindmapById(state.currentMindmapId, {
       nodes: state.nodes,
       rootId: state.rootId,
       layoutTemplate: state.layoutTemplate,
     });
   }, [state.currentMindmapId, state.nodes, state.rootId, state.layoutTemplate]);
 
-  const handleSwitch = useCallback((item: MindmapMeta) => {
+  const handleSwitch = useCallback(async (item: MindmapMeta) => {
     if (item.id === state.currentMindmapId) {
       onClose();
       return;
     }
-    saveCurrentMindmap();
-    const data = loadMindmapById(item.id);
+    await saveCurrentMindmap();
+    const data = await loadMindmapById(item.id);
     if (data) {
       dispatch({
         type: 'SWITCH_MINDMAP',
@@ -94,6 +95,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         name: item.name,
         layoutTemplate: data.layoutTemplate ?? 'classic',
       });
+      await setActiveId(item.id);
     }
     onClose();
   }, [state.currentMindmapId, saveCurrentMindmap, dispatch, onClose]);
@@ -103,7 +105,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
     setRenameValue(currentName);
   }, []);
 
-  const handleCommitRename = useCallback(() => {
+  const handleCommitRename = useCallback(async () => {
     if (!renamingId || !renameValue.trim()) {
       setRenamingId(null);
       return;
@@ -112,28 +114,29 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
     if (renamingId === state.currentMindmapId) {
       dispatch({ type: 'RENAME_MINDMAP', name: trimmedName });
     } else {
-      const list = loadMindmapList();
+      const list = await loadMindmapList();
       const idx = list.findIndex(m => m.id === renamingId);
       if (idx >= 0) {
         list[idx].name = trimmedName;
-        saveMindmapList(list);
+        await saveMindmapList(list);
       }
     }
-    setMindmapList(loadMindmapList());
+    setMindmapList(await loadMindmapList());
     setRenamingId(null);
   }, [renamingId, renameValue, state.currentMindmapId, dispatch]);
 
-  const handleDelete = useCallback((item: MindmapMeta) => {
+  const handleDelete = useCallback(async (item: MindmapMeta) => {
     if (!window.confirm(`Delete "${item.name}"? This cannot be undone.`)) return;
 
-    const list = loadMindmapList().filter(m => m.id !== item.id);
+    const fullList = await loadMindmapList();
+    const list = fullList.filter(m => m.id !== item.id);
 
     if (item.id === state.currentMindmapId) {
       if (list.length > 0) {
-        saveMindmapList(list);
-        deleteMindmapById(item.id);
+        await saveMindmapList(list);
+        await deleteMindmapById(item.id);
         const switchTo = list[0];
-        const data = loadMindmapById(switchTo.id);
+        const data = await loadMindmapById(switchTo.id);
         if (data) {
           dispatch({
             type: 'DELETE_MINDMAP',
@@ -143,6 +146,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             switchToName: switchTo.name,
             switchToTemplate: data.layoutTemplate ?? 'classic',
           });
+          await setActiveId(switchTo.id);
         }
       } else {
         // Deleting last mindmap — create a fresh one
@@ -153,19 +157,20 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           createdAt: Date.now(),
           updatedAt: Date.now(),
         };
-        saveMindmapList([newMeta]);
-        deleteMindmapById(item.id);
+        await saveMindmapList([newMeta]);
+        await deleteMindmapById(item.id);
         dispatch({ type: 'CREATE_MINDMAP', id: newId, name: 'Untitled Mindmap' });
+        await setActiveId(newId);
       }
     } else {
-      saveMindmapList(list);
-      deleteMindmapById(item.id);
+      await saveMindmapList(list);
+      await deleteMindmapById(item.id);
     }
-    setMindmapList(loadMindmapList());
+    setMindmapList(await loadMindmapList());
   }, [state.currentMindmapId, dispatch]);
 
-  const handleNewMindmap = useCallback(() => {
-    saveCurrentMindmap();
+  const handleNewMindmap = useCallback(async () => {
+    await saveCurrentMindmap();
     const newId = crypto.randomUUID();
     const now = Date.now();
     const newMeta: MindmapMeta = {
@@ -174,10 +179,11 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       createdAt: now,
       updatedAt: now,
     };
-    const list = loadMindmapList();
+    const list = await loadMindmapList();
     list.unshift(newMeta);
-    saveMindmapList(list);
+    await saveMindmapList(list);
     dispatch({ type: 'CREATE_MINDMAP', id: newId, name: 'Untitled Mindmap' });
+    await setActiveId(newId);
     onClose();
   }, [saveCurrentMindmap, dispatch, onClose]);
 
@@ -194,7 +200,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const markdown = reader.result as string;
         if (!markdown.trim()) {
@@ -204,7 +210,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
         const snapshot = markdownToMindmap(markdown);
 
-        saveCurrentMindmap();
+        await saveCurrentMindmap();
         const newId = crypto.randomUUID();
         const name = file.name.replace(/\.md$/i, '').replace(/\.markdown$/i, '');
         const now = Date.now();
@@ -214,10 +220,10 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           createdAt: now,
           updatedAt: now,
         };
-        const list = loadMindmapList();
+        const list = await loadMindmapList();
         list.unshift(newMeta);
-        saveMindmapList(list);
-        saveMindmapById(newId, {
+        await saveMindmapList(list);
+        await saveMindmapById(newId, {
           nodes: snapshot.nodes,
           rootId: snapshot.rootId,
           layoutTemplate: 'classic',
@@ -229,6 +235,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           snapshot,
           layoutTemplate: 'classic',
         });
+        await setActiveId(newId);
         onClose();
       } catch {
         alert('Failed to parse markdown file');
@@ -243,7 +250,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const data: unknown = JSON.parse(reader.result as string);
         if (!isValidSnapshot(data)) {
@@ -256,7 +263,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             ? parsed.layoutTemplate
             : 'classic';
 
-        saveCurrentMindmap();
+        await saveCurrentMindmap();
         const newId = crypto.randomUUID();
         const name = file.name.replace(/\.json$/i, '');
         const now = Date.now();
@@ -266,10 +273,10 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           createdAt: now,
           updatedAt: now,
         };
-        const list = loadMindmapList();
+        const list = await loadMindmapList();
         list.unshift(newMeta);
-        saveMindmapList(list);
-        saveMindmapById(newId, {
+        await saveMindmapList(list);
+        await saveMindmapById(newId, {
           nodes: (data as { nodes: Record<string, import('../types').MindmapNode>; rootId: string }).nodes,
           rootId: (data as { rootId: string }).rootId,
           layoutTemplate,
@@ -284,6 +291,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           },
           layoutTemplate,
         });
+        await setActiveId(newId);
         onClose();
       } catch {
         alert('Invalid mindmap file');

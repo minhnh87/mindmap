@@ -3,6 +3,7 @@ import {
   useContext,
   useReducer,
   useEffect,
+  useRef,
   type ReactNode,
 } from 'react';
 import type { MindmapNode, MindmapSnapshot, MindmapState, LayoutTemplate, MindmapMeta } from '../types.ts';
@@ -504,6 +505,7 @@ const MindmapContext = createContext<MindmapContextValue | null>(null);
 
 export function MindmapProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, defaultState);
+  const initializedRef = useRef(false);
 
   // Async initialization: migrate data and load persisted mindmap
   useEffect(() => {
@@ -565,13 +567,17 @@ export function MindmapProvider({ children }: { children: ReactNode }) {
       };
       await saveMindmapList([meta]);
       await setActiveId(newId);
+      if (!cancelled) {
+        dispatch({ type: 'CREATE_MINDMAP', id: newId, name: 'Untitled Mindmap' });
+      }
     }
-    init();
+    init().then(() => { initializedRef.current = true; });
     return () => { cancelled = true; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Persist on every state change (fire-and-forget)
   useEffect(() => {
+    if (!initializedRef.current) return;
     saveMindmapById(state.currentMindmapId, {
       nodes: state.nodes,
       rootId: state.rootId,

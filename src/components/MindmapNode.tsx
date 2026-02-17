@@ -424,7 +424,7 @@ export function MindmapNode({
           </text>
         </g>
       )}
-      {/* Note indicator icon — show for nodes with notes */}
+      {/* Note indicator — three dots above top-right of node */}
       {node.notes && node.notes.trim().length > 0 && onOpenNotes && (
         <g
           onClick={(e) => {
@@ -433,20 +433,12 @@ export function MindmapNode({
           }}
           onMouseDown={(e) => e.stopPropagation()}
           style={{ cursor: 'pointer' }}
-          opacity={isHovered ? 0.8 : 0.5}
+          opacity={isHovered ? 0.9 : 0.5}
         >
-          <svg
-            x={x + width - 16}
-            y={y + height - 16}
-            width={12}
-            height={12}
-            viewBox="0 0 16 16"
-          >
-            <path
-              d="M4 1h8a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V2a1 1 0 011-1zm1 3v1.5h6V4H5zm0 3v1.5h6V7H5zm0 3v1.5h4V10H5z"
-              fill={isClean && (isRoot || isLevel1) ? '#FFFFFF' : theme.textSecondary}
-            />
-          </svg>
+          {/* Three horizontal dots */}
+          <circle cx={x + width - 12} cy={y - 8} r={1.8} fill={badgeColor} />
+          <circle cx={x + width - 6} cy={y - 8} r={1.8} fill={badgeColor} />
+          <circle cx={x + width} cy={y - 8} r={1.8} fill={badgeColor} />
         </g>
       )}
       {/* Resize handles — invisible but functional when selected, not editing, not dragging */}
