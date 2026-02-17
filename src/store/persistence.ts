@@ -1,3 +1,4 @@
+import { get, set, del } from 'idb-keyval';
 import type { MindmapNode, MindmapSnapshot, LayoutTemplate, MindmapMeta } from '../types.ts';
 
 const OLD_KEY = 'mindmap-data';
@@ -11,25 +12,22 @@ export interface PersistedData extends MindmapSnapshot {
 
 // ── Legacy single-mindmap functions (kept for backward compat) ──
 
-export function saveMindmap(state: PersistedData): void {
+export async function saveMindmap(state: PersistedData): Promise<void> {
   try {
-    const data = JSON.stringify({
+    await set(OLD_KEY, {
       nodes: state.nodes,
       rootId: state.rootId,
       layoutTemplate: state.layoutTemplate,
     });
-    localStorage.setItem(OLD_KEY, data);
   } catch {
-    // silently fail if localStorage is full or unavailable
+    // silently fail if IndexedDB is unavailable
   }
 }
 
-export function loadMindmap(): PersistedData | null {
+export async function loadMindmap(): Promise<PersistedData | null> {
   try {
-    const raw = localStorage.getItem(OLD_KEY);
-    if (!raw) return null;
-
-    const data: unknown = JSON.parse(raw);
+    const data: unknown = await get(OLD_KEY) ?? null;
+    if (!data) return null;
     if (!isValidSnapshot(data)) return null;
 
     const obj = data as unknown as Record<string, unknown>;
@@ -94,11 +92,10 @@ function isValidNode(node: unknown, expectedId: string): node is MindmapNode {
 
 // ── Multi-mindmap list management ──
 
-export function loadMindmapList(): MindmapMeta[] {
+export async function loadMindmapList(): Promise<MindmapMeta[]> {
   try {
-    const raw = localStorage.getItem(LIST_KEY);
-    if (!raw) return [];
-    const list: unknown = JSON.parse(raw);
+    const list: unknown = await get(LIST_KEY) ?? null;
+    if (!list) return [];
     if (!Array.isArray(list)) return [];
     return list.filter(
       (item: unknown) =>
@@ -114,9 +111,9 @@ export function loadMindmapList(): MindmapMeta[] {
   }
 }
 
-export function saveMindmapList(list: MindmapMeta[]): void {
+export async function saveMindmapList(list: MindmapMeta[]): Promise<void> {
   try {
-    localStorage.setItem(LIST_KEY, JSON.stringify(list));
+    await set(LIST_KEY, list);
   } catch {
     // silently fail
   }
@@ -124,12 +121,10 @@ export function saveMindmapList(list: MindmapMeta[]): void {
 
 // ── Per-mindmap data ──
 
-export function loadMindmapById(id: string): PersistedData | null {
+export async function loadMindmapById(id: string): Promise<PersistedData | null> {
   try {
-    const raw = localStorage.getItem(DATA_PREFIX + id);
-    if (!raw) return null;
-
-    const data: unknown = JSON.parse(raw);
+    const data: unknown = await get(DATA_PREFIX + id) ?? null;
+    if (!data) return null;
     if (!isValidSnapshot(data)) return null;
 
     const obj = data as unknown as Record<string, unknown>;
@@ -143,24 +138,21 @@ export function loadMindmapById(id: string): PersistedData | null {
   }
 }
 
-export function saveMindmapById(id: string, data: PersistedData): void {
+export async function saveMindmapById(id: string, data: PersistedData): Promise<void> {
   try {
-    localStorage.setItem(
-      DATA_PREFIX + id,
-      JSON.stringify({
-        nodes: data.nodes,
-        rootId: data.rootId,
-        layoutTemplate: data.layoutTemplate,
-      }),
-    );
+    await set(DATA_PREFIX + id, {
+      nodes: data.nodes,
+      rootId: data.rootId,
+      layoutTemplate: data.layoutTemplate,
+    });
   } catch {
     // silently fail
   }
 }
 
-export function deleteMindmapById(id: string): void {
+export async function deleteMindmapById(id: string): Promise<void> {
   try {
-    localStorage.removeItem(DATA_PREFIX + id);
+    await del(DATA_PREFIX + id);
   } catch {
     // silently fail
   }
@@ -168,17 +160,17 @@ export function deleteMindmapById(id: string): void {
 
 // ── Active mindmap tracking ──
 
-export function getActiveId(): string | null {
+export async function getActiveId(): Promise<string | null> {
   try {
-    return localStorage.getItem(ACTIVE_KEY);
+    return await get(ACTIVE_KEY) ?? null;
   } catch {
     return null;
   }
 }
 
-export function setActiveId(id: string): void {
+export async function setActiveId(id: string): Promise<void> {
   try {
-    localStorage.setItem(ACTIVE_KEY, id);
+    await set(ACTIVE_KEY, id);
   } catch {
     // silently fail
   }
@@ -186,16 +178,14 @@ export function setActiveId(id: string): void {
 
 // ── Migration from old single-mindmap format ──
 
-export function migrateOldData(): { id: string; data: PersistedData } | null {
+export async function migrateOldData(): Promise<{ id: string; data: PersistedData } | null> {
   try {
     // Only migrate if old key exists AND new list does NOT
-    const hasNewList = localStorage.getItem(LIST_KEY) !== null;
+    const hasNewList = await get(LIST_KEY);
     if (hasNewList) return null;
 
-    const raw = localStorage.getItem(OLD_KEY);
-    if (!raw) return null;
-
-    const data: unknown = JSON.parse(raw);
+    const data: unknown = await get(OLD_KEY) ?? null;
+    if (!data) return null;
     if (!isValidSnapshot(data)) return null;
 
     const obj = data as unknown as Record<string, unknown>;
@@ -203,7 +193,7 @@ export function migrateOldData(): { id: string; data: PersistedData } | null {
     const id = crypto.randomUUID();
 
     // Remove the old key after successful migration
-    localStorage.removeItem(OLD_KEY);
+    await del(OLD_KEY);
 
     return {
       id,
@@ -216,3 +206,4 @@ export function migrateOldData(): { id: string; data: PersistedData } | null {
     return null;
   }
 }
+

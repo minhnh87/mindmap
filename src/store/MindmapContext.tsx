@@ -503,75 +503,92 @@ interface MindmapContextValue {
 const MindmapContext = createContext<MindmapContextValue | null>(null);
 
 export function MindmapProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, defaultState, (initial) => {
-    let list = loadMindmapList();
+  const [state, dispatch] = useReducer(reducer, defaultState);
 
-    // Migration: old single-mindmap format
-    if (list.length === 0) {
-      const migrated = migrateOldData();
-      if (migrated) {
-        const meta: MindmapMeta = {
-          id: migrated.id,
-          name: 'My Mindmap',
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-        };
-        list = [meta];
-        saveMindmapList(list);
-        saveMindmapById(migrated.id, migrated.data);
-        setActiveId(migrated.id);
+  // Async initialization: migrate data and load persisted mindmap
+  useEffect(() => {
+    let cancelled = false;
+    async function init() {
+      let list = await loadMindmapList();
+
+      // Migration: old single-mindmap format
+      if (list.length === 0) {
+        const migrated = await migrateOldData();
+        if (migrated) {
+          const meta: MindmapMeta = {
+            id: migrated.id,
+            name: 'My Mindmap',
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+          };
+          list = [meta];
+          await saveMindmapList(list);
+          await saveMindmapById(migrated.id, migrated.data);
+          await setActiveId(migrated.id);
+          if (!cancelled) {
+            dispatch({
+              type: 'SWITCH_MINDMAP',
+              id: migrated.id,
+              snapshot: { nodes: migrated.data.nodes, rootId: migrated.data.rootId },
+              name: 'My Mindmap',
+              layoutTemplate: migrated.data.layoutTemplate ?? 'classic',
+            });
+          }
+          return;
+        }
       }
-    }
 
-    // If we have a list, load the active mindmap
-    if (list.length > 0) {
-      const activeId = getActiveId() || list[0].id;
-      const data = loadMindmapById(activeId);
-      const meta = list.find(m => m.id === activeId) || list[0];
-      if (data) {
-        return {
-          nodes: data.nodes,
-          rootId: data.rootId,
-          history: [],
-          future: [],
-          layoutTemplate: data.layoutTemplate ?? 'classic',
-          currentMindmapId: meta.id,
-          mindmapName: meta.name,
-        };
+      // If we have a list, load the active mindmap
+      if (list.length > 0) {
+        const activeId = (await getActiveId()) || list[0].id;
+        const data = await loadMindmapById(activeId);
+        const meta = list.find(m => m.id === activeId) || list[0];
+        if (data && !cancelled) {
+          dispatch({
+            type: 'SWITCH_MINDMAP',
+            id: meta.id,
+            snapshot: { nodes: data.nodes, rootId: data.rootId },
+            name: meta.name,
+            layoutTemplate: data.layoutTemplate ?? 'classic',
+          });
+        }
+        return;
       }
+
+      // Fresh start: create first mindmap
+      const newId = crypto.randomUUID();
+      const meta: MindmapMeta = {
+        id: newId,
+        name: 'Untitled Mindmap',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+      await saveMindmapList([meta]);
+      await setActiveId(newId);
     }
+    init();
+    return () => { cancelled = true; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // Fresh start: create first mindmap
-    const newId = crypto.randomUUID();
-    const meta: MindmapMeta = {
-      id: newId,
-      name: 'Untitled Mindmap',
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    saveMindmapList([meta]);
-    setActiveId(newId);
-    return { ...initial, currentMindmapId: newId, mindmapName: 'Untitled Mindmap' };
-  });
-
-  // persist on every state change
+  // Persist on every state change (fire-and-forget)
   useEffect(() => {
     saveMindmapById(state.currentMindmapId, {
       nodes: state.nodes,
       rootId: state.rootId,
       layoutTemplate: state.layoutTemplate,
-    });
+    }).catch(() => {});
 
     // Also update the list's updatedAt timestamp
-    const list = loadMindmapList();
-    const idx = list.findIndex(m => m.id === state.currentMindmapId);
-    if (idx >= 0) {
-      list[idx].updatedAt = Date.now();
-      list[idx].name = state.mindmapName;
-      saveMindmapList(list);
-    }
-
-    setActiveId(state.currentMindmapId);
+    (async () => {
+      const list = await loadMindmapList();
+      const idx = list.findIndex(m => m.id === state.currentMindmapId);
+      if (idx >= 0) {
+        list[idx].updatedAt = Date.now();
+        list[idx].name = state.mindmapName;
+        await saveMindmapList(list);
+      }
+      await setActiveId(state.currentMindmapId);
+    })().catch(() => {});
   }, [state.nodes, state.rootId, state.layoutTemplate, state.currentMindmapId, state.mindmapName]);
 
   return (
