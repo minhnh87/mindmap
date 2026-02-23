@@ -2,6 +2,7 @@ import { useState, useRef, useCallback } from 'react'
 import { MindmapCanvas } from './components/MindmapCanvas.tsx'
 import { KeyboardHandler } from './components/KeyboardHandler.tsx'
 import { TemplatePicker } from './components/TemplatePicker.tsx'
+import { FontPicker } from './components/FontPicker.tsx'
 import { ExportButton } from './components/ExportButton.tsx'
 import { Sidebar } from './components/Sidebar.tsx'
 import { NotesPanel } from './components/NotesPanel.tsx'
@@ -98,6 +99,7 @@ function App() {
           </svg>
         )}
       </button>
+      <FontPicker />
       <TemplatePicker />
     </>
   )

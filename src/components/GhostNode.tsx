@@ -19,9 +19,10 @@ interface GhostNodeProps {
   zoom: number;
   theme: ThemeColors;
   svgRef: React.RefObject<SVGSVGElement | null>;
+  fontFamily?: string;
 }
 
-export function renderGhostNode({ drag, state, layoutMap, pan, zoom, theme, svgRef }: GhostNodeProps): React.ReactNode {
+export function renderGhostNode({ drag, state, layoutMap, pan, zoom, theme, svgRef, fontFamily }: GhostNodeProps): React.ReactNode {
   const draggedNode = state.nodes[drag.nodeId];
   const draggedLayout = layoutMap.get(drag.nodeId);
   if (!draggedNode || !draggedLayout || !svgRef.current) return null;
@@ -103,7 +104,7 @@ export function renderGhostNode({ drag, state, layoutMap, pan, zoom, theme, svgR
             justifyContent: isCleanTemplate && ghostIsDeep ? 'flex-start' : 'center',
             color: ghostTextColor,
             fontSize: ghostFontSize,
-            fontFamily: 'system-ui, sans-serif',
+            fontFamily: fontFamily || 'system-ui, -apple-system, sans-serif',
             fontWeight: ghostFontWeight,
             textAlign: isCleanTemplate && ghostIsDeep ? 'left' : 'center',
             padding: ghostPadding,

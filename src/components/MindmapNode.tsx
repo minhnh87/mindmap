@@ -3,6 +3,7 @@ import type { MindmapNode as MindmapNodeType, LayoutTemplate } from '../types.ts
 import type { NodeLayout } from '../layout/treeLayout.ts';
 import { getDepthScale, measureTextWidth } from '../layout/treeLayout.ts';
 import { useTheme } from '../store/ThemeContext.tsx';
+import { useFont } from '../store/FontContext.tsx';
 
 interface MindmapNodeProps {
   node: MindmapNodeType;
@@ -69,6 +70,7 @@ export function MindmapNode({
   onOpenNotes,
 }: MindmapNodeProps) {
   const { theme } = useTheme();
+  const { fontFamily } = useFont();
   const { x, y } = layout;
   const width = previewWidth ?? layout.width;
   const height = previewHeight ?? layout.height;
@@ -302,7 +304,7 @@ export function MindmapNode({
                 background: 'transparent',
                 color: textColor,
                 fontSize: activeFontSize,
-                fontFamily: 'system-ui, sans-serif',
+                fontFamily: fontFamily,
                 fontWeight: activeFontWeight,
                 textAlign: 'left',
                 padding: 0,
@@ -322,7 +324,7 @@ export function MindmapNode({
                   if (line.length === 0) {
                     totalRows += 1;
                   } else {
-                    const lineWidth = measureTextWidth(line, activeFontSize, activeFontWeight);
+                    const lineWidth = measureTextWidth(line, activeFontSize, activeFontWeight, fontFamily);
                     totalRows += Math.max(1, Math.ceil(lineWidth / (width - scale.hPadding)));
                   }
                 }
@@ -342,7 +344,7 @@ export function MindmapNode({
               justifyContent: useLeftAlign ? 'flex-start' : 'center',
               color: textColor,
               fontSize: activeFontSize,
-              fontFamily: 'system-ui, sans-serif',
+              fontFamily: fontFamily,
               fontWeight: activeFontWeight,
               textAlign: useLeftAlign ? 'left' : 'center',
               padding: activePadding,
@@ -372,7 +374,7 @@ export function MindmapNode({
           <circle
             cx={x + width + 2}
             cy={y + height / 2}
-            r={hiddenDescendantCount > 9 ? 7 : 6}
+            r={hiddenDescendantCount > 9 ? 11 : 9}
             fill={badgeColor}
             stroke={badgeColor}
             strokeWidth={1}
@@ -383,7 +385,7 @@ export function MindmapNode({
             dominantBaseline="central"
             textAnchor="middle"
             fill="#FFFFFF"
-            fontSize={hiddenDescendantCount > 99 ? 6 : hiddenDescendantCount > 9 ? 7 : 7}
+            fontSize={hiddenDescendantCount > 99 ? 9 : hiddenDescendantCount > 9 ? 11 : 11}
             fontFamily="system-ui, sans-serif"
             style={{ pointerEvents: 'none' }}
           >
@@ -404,7 +406,7 @@ export function MindmapNode({
           <circle
             cx={x + width + 2}
             cy={y + height / 2}
-            r={6}
+            r={9}
             fill={theme.nodeFill}
             stroke={badgeColor}
             strokeWidth={1}
@@ -415,7 +417,7 @@ export function MindmapNode({
             dominantBaseline="central"
             textAnchor="middle"
             fill={badgeColor}
-            fontSize={9}
+            fontSize={14}
             fontWeight="normal"
             fontFamily="system-ui, sans-serif"
             style={{ pointerEvents: 'none' }}

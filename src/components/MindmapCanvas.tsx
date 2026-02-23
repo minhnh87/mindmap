@@ -2,6 +2,7 @@ import { useMemo, useRef, useCallback, useEffect, useState } from 'react';
 import { useMindmap } from '../store/MindmapContext.tsx';
 import { useEditing } from '../store/EditingContext.tsx';
 import { useTheme } from '../store/ThemeContext.tsx';
+import { useFont } from '../store/FontContext.tsx';
 import { computeLayout } from '../layout/treeLayout.ts';
 import { Connector } from './Connector.tsx';
 import { MindmapNode, countDescendants } from './MindmapNode.tsx';
@@ -20,8 +21,9 @@ export function MindmapCanvas({ onOpenNotes, onOpenEmojiPicker, registerEmojiPic
   const { state, dispatch } = useMindmap();
   const { selectedNodeId, setSelectedNodeId, editingNodeId, setEditingNodeId } = useEditing();
   const { theme } = useTheme();
+  const { fontFamily } = useFont();
 
-  const layoutMap = useMemo(() => computeLayout(state), [state]);
+  const layoutMap = useMemo(() => computeLayout(state, fontFamily), [state, fontFamily]);
 
   // Zoom & pan
   const {
@@ -250,7 +252,7 @@ export function MindmapCanvas({ onOpenNotes, onOpenEmojiPicker, registerEmojiPic
       <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
         {connectors}
         {nodeElements}
-        {drag?.active && renderGhostNode({ drag, state, layoutMap, pan, zoom, theme, svgRef })}
+        {drag?.active && renderGhostNode({ drag, state, layoutMap, pan, zoom, theme, svgRef, fontFamily })}
         {drag?.dropIndicator && (
           <line
             x1={drag.dropIndicator.x}

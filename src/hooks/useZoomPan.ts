@@ -4,7 +4,7 @@ export const ZOOM_SENSITIVITY = 0.001;
 export const MIN_ZOOM = 0.2;
 export const MAX_ZOOM = 3;
 export const ZOOM_KEY = 'mindmap-zoom';
-export const DEFAULT_ZOOM = 1.5;
+export const DEFAULT_ZOOM = 1.0;
 
 interface LayoutResult {
   x: number;
