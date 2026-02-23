@@ -30,21 +30,21 @@ function getDepthScale(depth: number, _template?: 'classic' | 'clean') {
     return {
       fontSize: 14, hPadding: 18, vPadding: 14, lineHeight: 22,
       minHeight: 40, minWidth: 120, maxWidth: 250,
-      vGap: 20, hGap: 80, fontWeight: 400,
+      vGap: 28, hGap: 80, fontWeight: 400,
     };
   }
   if (depth === 1) {
     return {
       fontSize: 12, hPadding: 13, vPadding: 10, lineHeight: 20,
       minHeight: 34, minWidth: 100, maxWidth: 200,
-      vGap: 16, hGap: 60, fontWeight: 400,
+      vGap: 22, hGap: 60, fontWeight: 400,
     };
   }
   // depth 2+: all the same (smallest)
   return {
     fontSize: 9, hPadding: 8, vPadding: 6, lineHeight: 16,
     minHeight: 26, minWidth: 70, maxWidth: 160,
-    vGap: 10, hGap: 40, fontWeight: 400,
+    vGap: 16, hGap: 40, fontWeight: 400,
   };
 }
 

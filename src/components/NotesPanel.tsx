@@ -226,7 +226,7 @@ export function NotesPanel({ nodeId, onClose }: NotesPanelProps) {
             position: 'fixed',
             inset: 0,
             background: theme.backdropColor,
-            zIndex: 89,
+            zIndex: 199,
           }}
         />
       )}
@@ -239,7 +239,7 @@ export function NotesPanel({ nodeId, onClose }: NotesPanelProps) {
           right: 0,
           bottom: 0,
           width: 320,
-          zIndex: 90,
+          zIndex: 200,
           transform: isOpen ? 'translateX(0)' : 'translateX(100%)',
           transition: 'transform 0.2s ease',
           background: theme.sidebarBg,

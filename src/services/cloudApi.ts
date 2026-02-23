@@ -62,6 +62,8 @@ export async function cloudLoad(): Promise<{ activeId: string | null; list: Mind
     // The API may return the value directly as a string, or as an object
     if (typeof parsed === 'string') {
       backup = JSON.parse(parsed);
+    } else if (parsed && typeof parsed === 'object' && typeof parsed.data === 'string') {
+      backup = JSON.parse(parsed.data);
     } else if (parsed && typeof parsed === 'object' && typeof parsed.value === 'string') {
       backup = JSON.parse(parsed.value);
     } else if (parsed && parsed.list && parsed.mindmaps) {
@@ -75,6 +77,21 @@ export async function cloudLoad(): Promise<{ activeId: string | null; list: Mind
 
   if (!backup.list || !Array.isArray(backup.list) || !backup.mindmaps) {
     throw new Error('Invalid backup data structure');
+  }
+
+  // Normalize node data — ensure every node has required fields so validation passes
+  for (const data of Object.values(backup.mindmaps)) {
+    if (data.nodes && typeof data.nodes === 'object') {
+      for (const [nodeId, node] of Object.entries(data.nodes)) {
+        const n = node as unknown as Record<string, unknown>;
+        if (typeof n.color !== 'string') n.color = '';
+        if (typeof n.collapsed !== 'boolean') n.collapsed = false;
+        if (!Array.isArray(n.children)) n.children = [];
+        if (typeof n.text !== 'string') n.text = '';
+        if (n.parentId !== null && typeof n.parentId !== 'string') n.parentId = null;
+        if (n.id !== nodeId) n.id = nodeId;
+      }
+    }
   }
 
   // Write all data to IndexedDB

@@ -424,7 +424,7 @@ export function MindmapNode({
           </text>
         </g>
       )}
-      {/* Note indicator — three dots above top-right of node */}
+      {/* Note indicator — chat bubble with ellipsis above top-right of node */}
       {node.notes && node.notes.trim().length > 0 && onOpenNotes && (
         <g
           onClick={(e) => {
@@ -433,12 +433,30 @@ export function MindmapNode({
           }}
           onMouseDown={(e) => e.stopPropagation()}
           style={{ cursor: 'pointer' }}
-          opacity={isHovered ? 0.9 : 0.5}
+          opacity={isHovered ? 1 : 0.7}
         >
-          {/* Three horizontal dots */}
-          <circle cx={x + width - 12} cy={y - 8} r={1.8} fill={badgeColor} />
-          <circle cx={x + width - 6} cy={y - 8} r={1.8} fill={badgeColor} />
-          <circle cx={x + width} cy={y - 8} r={1.8} fill={badgeColor} />
+          {/* Invisible larger hit area for easy clicking */}
+          <rect
+            x={x + width - 12}
+            y={y - 16}
+            width={22}
+            height={16}
+            fill="transparent"
+          />
+          {/* Chat bubble background */}
+          <rect
+            x={x + width - 8}
+            y={y - 11}
+            width={14}
+            height={8}
+            rx={3}
+            fill={badgeColor}
+            opacity={0.85}
+          />
+          {/* Three dots inside */}
+          <circle cx={x + width - 4} cy={y - 7} r={0.8} fill="white" />
+          <circle cx={x + width - 1} cy={y - 7} r={0.8} fill="white" />
+          <circle cx={x + width + 2} cy={y - 7} r={0.8} fill="white" />
         </g>
       )}
       {/* Resize handles — invisible but functional when selected, not editing, not dragging */}

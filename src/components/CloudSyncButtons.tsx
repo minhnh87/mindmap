@@ -14,6 +14,7 @@ export function CloudSyncButtons() {
 
   const handleSave = useCallback(async () => {
     if (saveStatus === 'loading') return;
+    if (!window.confirm('Save current mindmap to cloud? This will overwrite the existing cloud backup.')) return;
     setSaveStatus('loading');
     try {
       await cloudSave();
@@ -27,27 +28,34 @@ export function CloudSyncButtons() {
 
   const handleLoad = useCallback(async () => {
     if (loadStatus === 'loading') return;
+    if (!window.confirm('Load mindmap from cloud? This will replace your current local data.')) return;
     setLoadStatus('loading');
     try {
       const { activeId, list } = await cloudLoad();
       // Reload the active mindmap into state
       const targetId = activeId || list[0]?.id;
-      if (targetId) {
-        const data = await loadMindmapById(targetId);
-        const meta = list.find(m => m.id === targetId) || list[0];
-        if (data && meta) {
-          dispatch({
-            type: 'SWITCH_MINDMAP',
-            id: meta.id,
-            snapshot: { nodes: data.nodes, rootId: data.rootId },
-            name: meta.name,
-            layoutTemplate: data.layoutTemplate ?? 'classic',
-          });
-        }
+      if (!targetId) {
+        throw new Error('No mindmaps found in cloud backup');
       }
+      const data = await loadMindmapById(targetId);
+      if (!data) {
+        throw new Error(`Failed to load mindmap "${targetId}" - validation failed after cloud restore. Check that node data has all required fields.`);
+      }
+      const meta = list.find(m => m.id === targetId) || list[0];
+      if (!meta) {
+        throw new Error(`No metadata found for mindmap "${targetId}"`);
+      }
+      dispatch({
+        type: 'SWITCH_MINDMAP',
+        id: meta.id,
+        snapshot: { nodes: data.nodes, rootId: data.rootId },
+        name: meta.name,
+        layoutTemplate: data.layoutTemplate ?? 'classic',
+      });
       setLoadStatus('success');
       setTimeout(() => setLoadStatus('idle'), 1500);
-    } catch {
+    } catch (err) {
+      console.error('[CloudLoad] Failed:', err);
       setLoadStatus('error');
       setTimeout(() => setLoadStatus('idle'), 2000);
     }

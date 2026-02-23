@@ -32,7 +32,7 @@ interface UseZoomPanReturn {
   handleSvgMouseDown: (e: React.MouseEvent<SVGSVGElement>) => void;
 }
 
-export function useZoomPan({ rootId, layoutMap }: UseZoomPanOptions): UseZoomPanReturn {
+export function useZoomPan({ rootId: _rootId, layoutMap }: UseZoomPanOptions): UseZoomPanReturn {
   const svgRef = useRef<SVGSVGElement>(null);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(() => {
@@ -52,15 +52,28 @@ export function useZoomPan({ rootId, layoutMap }: UseZoomPanOptions): UseZoomPan
   // Collapse anchor: track which node was toggled so we can keep it in place
   const collapseAnchor = useRef<{ nodeId: string; oldX: number; oldY: number; oldHeight: number } | null>(null);
 
-  // Auto-center on root node on initial mount
+  // Auto-center entire mindmap tree in viewport on initial mount
   useEffect(() => {
-    const rootLayout = layoutMap.get(rootId);
-    if (!rootLayout || !svgRef.current) return;
+    if (layoutMap.size === 0 || !svgRef.current) return;
     const svg = svgRef.current;
     const rect = svg.getBoundingClientRect();
+
+    // Compute bounding box of entire tree
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const layout of layoutMap.values()) {
+      minX = Math.min(minX, layout.x);
+      minY = Math.min(minY, layout.y);
+      maxX = Math.max(maxX, layout.x + layout.width);
+      maxY = Math.max(maxY, layout.y + layout.height);
+    }
+    const treeCenterX = (minX + maxX) / 2;
+    const treeCenterY = (minY + maxY) / 2;
+
+    // transform is translate(pan) scale(zoom), so: screenPos = pan + contentPos * zoom
+    // To center: pan = screenCenter - contentCenter * zoom
     setPan({
-      x: rect.width / 2 - rootLayout.x - rootLayout.width / 2,
-      y: rect.height / 2 - rootLayout.y - rootLayout.height / 2,
+      x: rect.width / 2 - treeCenterX * zoom,
+      y: rect.height / 2 - treeCenterY * zoom,
     });
     // Only run on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
